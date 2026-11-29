@@ -7,7 +7,9 @@ set -euo pipefail
 export PATH="$PATH:$HOME/.cargo/bin"
 
 # Debug logging to catch environment issues
-exec >> /tmp/setwall_debug.log 2>&1
+LOG=/tmp/setwall_debug.log
+[ "$(stat -c%s "$LOG" 2>/dev/null || echo 0)" -gt 100000 ] && : > "$LOG"
+exec >> "$LOG" 2>&1
 echo "--- RUN AT $(date) ---"
 echo "Arguments received: $*"
 echo "HYPRLAND_INSTANCE_SIGNATURE: ${HYPRLAND_INSTANCE_SIGNATURE:-NOT_SET}"
@@ -21,7 +23,11 @@ random_wall() {
 }
 
 case "${1:-}" in
-    --restore) sleep 1; wall=$(cat "$STATE" 2>/dev/null || true); [[ -n "$wall" ]] || wall=$(random_wall) ;;
+    --restore)
+        # wait (up to 10 s) for hyprpaper to be running instead of a fixed sleep
+        for _ in $(seq 20); do pgrep -x hyprpaper >/dev/null && break; sleep 0.5; done
+        sleep 0.5
+        wall=$(cat "$STATE" 2>/dev/null || true); [[ -n "$wall" ]] || wall=$(random_wall) ;;
     --random|"") wall=$(random_wall) ;;
     *) wall="$1" ;;
 esac
