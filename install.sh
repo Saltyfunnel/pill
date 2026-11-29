@@ -283,10 +283,10 @@ print_phase "Installing packages"
 # Notifications are handled by the Quickshell island itself (no mako needed).
 CORE=(hyprland hyprpaper xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
       polkit-kde-agent qt6-5compat qt6-declarative qt6-svg qt5-wayland qt6-wayland python-pyqt6)
-LOGIN=(sddm hyprlock)
+LOGIN=(sddm hyprlock hypridle)
 AUDIO=(pipewire pipewire-pulse pipewire-alsa wireplumber playerctl pavucontrol)
 TERMINAL=(kitty fish starship fastfetch btop)
-UTILITY=(grim slurp wl-clipboard brightnessctl pacman-contrib wf-recorder upower libnotify
+UTILITY=(grim slurp wl-clipboard cliphist brightnessctl pacman-contrib wf-recorder upower libnotify
          bluez bluez-utils blueman networkmanager udisks2 udiskie gvfs xdg-utils
          gtk3 libayatana-appindicator)
 FILES=(thunar exo thunar-volman thunar-archive-plugin tumbler ffmpegthumbnailer file-roller trash-cli)
@@ -587,7 +587,7 @@ echo ""
 echo -e "    ${BWHT}Next${RST}"
 echo -e "    ${BBLK}${G_DOT}${RST}  Reboot, then pick the ${BCYN}Hyprland${RST} session at the login screen"
 echo -e "    ${BBLK}${G_DOT}${RST}  Colours and wallpaper are generated at first login"
-echo -e "    ${BBLK}${G_DOT}${RST}  Lock screen is hyprlock (bind it in your Hyprland config)"
+echo -e "    ${BBLK}${G_DOT}${RST}  Super+Shift+L locks the screen (hyprlock); hypridle locks after 5 min idle"
 echo -e "    ${BBLK}${G_DOT}${RST}  If something goes wrong: ${BCYN}Ctrl+Alt+F2${RST}, then log in"
 
 if (( ${#WARNINGS[@]} > 0 )); then
