@@ -28,6 +28,9 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("hyprpaper")
     hl.exec_cmd("quickshell")    -- the island also acts as the notification daemon (no mako needed)
     hl.exec_cmd("udiskie")
+    hl.exec_cmd("hypridle")                                    -- auto-lock, screen off (see hypridle.conf)
+    hl.exec_cmd("wl-paste --type text --watch cliphist store") -- clipboard history feed (text)
+    hl.exec_cmd("wl-paste --type image --watch cliphist store") -- clipboard history feed (images)
     hl.exec_cmd("gsettings set org.gnome.desktop.interface icon-theme 'Colloid-Dynamic-Dark'")
     hl.exec_cmd("~/.config/scripts/setwall.sh --restore")       -- re-apply last wallpaper + colours
 end)
@@ -181,7 +184,7 @@ local fm   = "thunar"
 hl.bind(mod .. " + Return", hl.dsp.exec_cmd(term))
 hl.bind(mod .. " + Escape", hl.dsp.exit())
 hl.bind(mod .. " + Q", hl.dsp.window.close())
-hl.bind(mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mod .. " + SHIFT + Space", hl.dsp.window.float({ action = "toggle" }))
 
 -- apps
 hl.bind(mod .. " + F", hl.dsp.exec_cmd(fm))
@@ -192,7 +195,16 @@ hl.bind(mod .. " + A", hl.dsp.exec_cmd("python3 ~/.config/scripts/chat.py"))
 hl.bind(mod .. " + B", hl.dsp.exec_cmd(br))
 hl.bind(mod .. " + I", hl.dsp.exec_cmd(term .. " -e btop"))
 hl.bind(mod .. " + S", hl.dsp.exec_cmd("spotify-launcher"))
-hl.bind(mod .. " + L", hl.dsp.exec_cmd("hyprlock"))
+hl.bind(mod .. " + SHIFT + L", hl.dsp.exec_cmd("hyprlock"))
+hl.bind(mod .. " + V", hl.dsp.exec_cmd("qs ipc call island clipboard"))
+hl.bind(mod .. " + N", hl.dsp.exec_cmd("qs ipc call notifs dnd"))
+hl.bind(mod .. " + R", hl.dsp.exec_cmd("qs ipc call recorder toggle"))
+
+-- screenshots (saved to ~/Pictures/Screenshots and copied to the clipboard)
+local shot = "~/.config/quickshell/scripts/screenshot.sh"
+hl.bind("Print", hl.dsp.exec_cmd(shot .. " area"))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd(shot .. " screen"))
+hl.bind("ALT + Print", hl.dsp.exec_cmd(shot .. " window"))
 
 -- trash
 hl.bind(mod .. " + ALT + E", hl.dsp.exec_cmd(
@@ -200,9 +212,12 @@ hl.bind(mod .. " + ALT + E", hl.dsp.exec_cmd(
 ))
 
 -- media
-hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+"), { repeating = true })
-hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { repeating = true })
-hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"))
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("sh -c 'wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+; qs ipc call laptop volume sink'"), { repeating = true })
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("sh -c 'wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-; qs ipc call laptop volume sink'"), { repeating = true })
+hl.bind("XF86AudioMute", hl.dsp.exec_cmd("sh -c 'wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle; qs ipc call laptop volume sink'"))
+hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("sh -c 'wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle; qs ipc call laptop volume mic'"))
+hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("qs ipc call laptop brightness up"), { repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("qs ipc call laptop brightness down"), { repeating = true })
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"))
 hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"))
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"))
