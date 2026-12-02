@@ -17,7 +17,8 @@ Item {
     id: root
     signal back()
     signal applied()
-    implicitHeight: col.implicitHeight
+    implicitWidth: col.implicitWidth
+    implicitHeight: col.implicitHeight + 6
 
     readonly property string home: Quickshell.env("HOME")
     readonly property string dir: home + "/Pictures/Wallpapers"
@@ -26,6 +27,9 @@ Item {
     readonly property int thumbH: 80
     // Same hairline as the search bar and the card border.
     readonly property color hairline: Qt.rgba(Theme.textPrimary.r, Theme.textPrimary.g, Theme.textPrimary.b, 0.20)
+    // Reserve space for header (34), strip (thumbH + 24), hint (~20), and Column spacing + outer island padding (108).
+    readonly property int reservedH: 34 + (root.thumbH + 24) + 20 + 108
+    readonly property int maxPreviewH: Math.max(120, Theme.maxExpandedH - root.reservedH)
 
     property var all: []                 // [{ path, name }]
     property string query: ""
@@ -134,35 +138,22 @@ Item {
         width: parent.width
         spacing: 12
 
-        // Header: back, title, search box (shows what you type).
+        // Header: back button on left, centered title.
         Item {
+            id: header
             width: parent.width; height: 34
-            RoundButton { anchors.verticalCenter: parent.verticalCenter; icon: "back"; onClicked: root.back() }
+            RoundButton { id: backBtn; anchors.verticalCenter: parent.verticalCenter; icon: "back"; onClicked: root.back() }
             Text {
+                id: headerTitle
                 anchors.centerIn: parent
                 text: I18n.tr("Wallpaper")
                 color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fontClock; font.weight: Font.DemiBold
             }
-            Rectangle {
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                width: 150; height: 34; radius: 17
-                color: Theme.field
-                border.width: 1; border.color: root.hairline
-                Icon { x: 11; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 16; tone: "gray" }
-                Text {
-                    x: 34; width: parent.width - 44; anchors.verticalCenter: parent.verticalCenter
-                    elide: Text.ElideLeft; textFormat: Text.PlainText
-                    text: root.query !== "" ? root.query : "Type to search"
-                    color: root.query !== "" ? Theme.textPrimary : Theme.textSecondary
-                    font.family: Theme.font; font.pixelSize: Theme.fontCaption
-                }
-            }
         }
 
-        // Big preview (16:9, so wallpapers are not cropped much).
+        // Big preview (16:9 up to maxPreviewH so the footer never clips inside maxExpandedH).
         Item {
-            width: parent.width; height: Math.round(width * 9 / 16)
+            width: parent.width; height: Math.min(Math.round(width * 9 / 16), root.maxPreviewH)
             RoundImage {
                 anchors.fill: parent
                 radius: 16
@@ -182,18 +173,22 @@ Item {
             }
             Chip {
                 visible: root.selected !== null
-                x: 10; y: parent.height - height - 10
-                width: label.implicitWidth + 22
+                x: 12; y: parent.height - height - 12
+                width: Math.min(label.implicitWidth + 22, parent.width - countChip.width - 30)
                 Text {
                     id: label
                     anchors.centerIn: parent
+                    width: parent.width - 16
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideMiddle
                     text: root.selected ? (root.selected.name + (root.selected.path === root.current ? "  ·  current" : "")) : ""
                     color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fontCaption
                 }
             }
             Chip {
+                id: countChip
                 visible: root.selected !== null
-                x: parent.width - width - 10; y: parent.height - height - 10
+                x: parent.width - width - 12; y: parent.height - height - 12
                 width: count.implicitWidth + 22
                 Text {
                     id: count
@@ -262,8 +257,11 @@ Item {
 
         Text {
             width: parent.width
+            leftPadding: 8
+            rightPadding: 8
             horizontalAlignment: Text.AlignHCenter
-            text: "← → browse   ·   Enter apply   ·   Tab random   ·   type to search"
+            elide: Text.ElideRight
+            text: "← → browse · Enter apply · Tab random"
             color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.fontTiny
         }
     }
