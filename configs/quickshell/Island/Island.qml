@@ -318,6 +318,12 @@ PanelWindow {
         }
     }
 
+    // Shader pop: bursts when the pill opens, closes or changes page.
+    PillFx { id: fx; target: pill }
+    Connections { target: win; function onOpenChanged() { fx.burst() } }
+    Connections { target: menu; function onPageChanged() { if (win.open) fx.burst() } }
+    Connections { target: Notifs; function onCurrentChanged() { if (Notifs.current !== null) fx.burst() } }
+
     // External control (ipc "island"): show/hide/open/close.
     Connections {
         target: IslandBus

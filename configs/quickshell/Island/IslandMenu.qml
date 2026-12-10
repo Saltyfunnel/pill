@@ -41,7 +41,7 @@ Item {
     component Reveal: Item {
         property int step: 0
         opacity: root.stage > step ? 1 : 0
-        transform: Translate { y: root.stage > step ? 0 : (Theme.durStagger === 0 ? 0 : 4); Behavior on y { NumberAnimation { duration: Theme.durNormal; easing.type: Easing.OutQuint } } }
+        transform: Translate { y: root.stage > step ? 0 : (Theme.durStagger === 0 ? 0 : 16); Behavior on y { NumberAnimation { duration: Theme.durNormal + 120; easing.type: Easing.OutBack; easing.overshoot: 2 } } }
         Behavior on opacity { NumberAnimation { duration: Theme.durFast + 100 } }
     }
 
@@ -58,7 +58,7 @@ Item {
         spacing: Theme.space3
 
         Reveal {
-            step: 0; width: parent.width; height: 48
+            step: 0; width: parent.width; height: 64
             Row {
                 spacing: Theme.space4
                 Column {
@@ -67,7 +67,7 @@ Item {
                     Text {
                         text: Qt.formatDateTime(clock.date, "HH:mm")
                         color: Theme.textPrimary; font.family: Theme.font
-                        font.pixelSize: Theme.fontTitle; font.weight: Font.Medium
+                        font.pixelSize: 40; font.weight: Font.Medium
                         font.features: { "tnum": 1 }
                     }
                     // Click on date → calendar.

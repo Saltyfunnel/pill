@@ -47,6 +47,10 @@ Column {
             model: root.buttons
             delegate: MenuButton {
                 id: b
+                // Lift on hover.
+                HoverHandler { id: hh }
+                scale: hh.hovered ? 1.14 : 1
+                Behavior on scale { NumberAnimation { duration: Theme.durNormal; easing.type: Easing.OutBack; easing.overshoot: 3 } }
                 required property string modelData
                 readonly property var item: QuickItems.builtins.find(x => x.id === modelData) ?? QuickItems.custom(modelData)
                 readonly property bool rec: modelData === "record" && Recorder.recording
