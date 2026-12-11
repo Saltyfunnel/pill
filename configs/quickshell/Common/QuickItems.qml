@@ -22,7 +22,9 @@ Singleton {
         { id: "launcher", label: I18n.tr("Apps"), icon: "apps", slider: false },
         { id: "wallpaper", label: I18n.tr("Wallpaper"), icon: "image", slider: false },
         { id: "browser", label: I18n.tr("Browser"), icon: "globe", slider: false },
-        { id: "files", label: I18n.tr("Files"), icon: "folder", slider: false }
+        { id: "files", label: I18n.tr("Files"), icon: "folder", slider: false },
+        { id: "convert", label: "Convert", icon: "convert", slider: false },
+        { id: "theme", label: "Theme", icon: "moon", slider: false }
     ]
 
     function isSlider(id) { return id === "volume" }

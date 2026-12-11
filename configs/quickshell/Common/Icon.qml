@@ -16,7 +16,7 @@ Text {
     readonly property var glyphs: ({
         "apps": "\uf00a", "arrow-right": "\uf061", "back": "\uf053", "battery": "\uf242",
         "bluetooth": "\uf293", "brush": "\uf1fc", "capture": "\uf030", "check": "\uf00c",
-        "chevron": "\uf078", "chip": "\uf2db", "clock": "\uf017", "clipboard": "\uf0ea", "desktops": "\uf24d",
+        "chevron": "\uf078", "chip": "\uf2db", "convert": "\uf1ec", "clock": "\uf017", "clipboard": "\uf0ea", "desktops": "\uf24d",
         "display": "\uf108", "dismiss": "\uf00d", "drop": "\uf043", "emoji": "\uf118",
         "ethernet": "\uf0e8", "external": "\uf08e", "eye": "\uf06e", "eye-off": "\uf070",
         "folder": "\uf07b", "gesture": "\uf256", "globe": "\uf0ac", "image": "\uf03e", "info": "\uf05a",

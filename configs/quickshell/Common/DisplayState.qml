@@ -14,7 +14,7 @@ Singleton {
     property int emojiTone: 0               // 0 = yellow, 1..5 = light..dark
     property string language: "en"
     // Island menu: pinned items (in order) and custom shortcuts { id, label, cmd }.
-    property var pins: ["volume", "terminal", "record", "capture", "desktops", "notes", "browser", "files", "launcher", "wallpaper"]
+    property var pins: ["volume", "terminal", "record", "capture", "desktops", "notes", "browser", "files", "launcher", "wallpaper", "clipboard", "emoji", "convert", "theme"]
     // Buttons added after the first release; each is pinned once for existing installs (the user can unpin later).
     property var addedPins: ["launcher", "wallpaper", "autohide"]
     property var customItems: []
@@ -68,7 +68,7 @@ Singleton {
                 // Existing installs: pin each newly added button once.
                 const seen = Array.isArray(s.addedPins) ? s.addedPins.slice() : (s.wallpaperAdded === true ? ["wallpaper"] : [])
                 let changed = false
-                for (const id of ["launcher", "wallpaper"]) {
+                for (const id of ["launcher", "wallpaper", "clipboard", "emoji", "convert", "theme"]) {
                     if (seen.indexOf(id) >= 0) continue
                     if (root.pins.indexOf(id) < 0) root.pins = root.pins.concat([id])
                     seen.push(id); changed = true
