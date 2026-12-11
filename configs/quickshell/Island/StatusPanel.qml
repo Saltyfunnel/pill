@@ -526,6 +526,15 @@ Item {
                     }
                 }
             }
+            Item {
+                width: parent.width; height: bt.implicitHeight + 12
+                BluetoothCard {
+                    id: bt
+                    x: 16; y: 6; width: parent.width - 32
+                    active: root.open
+                    fg: Theme.textPrimary; dim: Theme.textSecondary; accent: Theme.fill; hover: Theme.hover
+                }
+            }
             // Drives: click one for details, Open and Copy path.
             Item {
                 width: parent.width; height: storage.height + 12

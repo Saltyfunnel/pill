@@ -10,7 +10,7 @@ Item {
     property bool open: false
     readonly property bool searchFocused: search.hasFocus
     property string page: "menu"   // "menu" | "power" | "clip" | "cal" | "notes" | "emoji" | "wall" | "launch" | "shot"
-    implicitHeight: (page === "power" ? power.implicitHeight : page === "clip" ? clip.implicitHeight : page === "cal" ? cal.implicitHeight : page === "notes" ? notes.implicitHeight : page === "emoji" ? emoji.implicitHeight : page === "wall" ? wall.implicitHeight : page === "launch" ? launch.implicitHeight : page === "shot" ? shot.implicitHeight : page === "convert" ? convertPage.implicitHeight : col.implicitHeight) + Theme.padPanel * 2
+    implicitHeight: (page === "power" ? power.implicitHeight : page === "clip" ? clip.implicitHeight : page === "cal" ? cal.implicitHeight + weatherCard.height + 12 : page === "notes" ? notes.implicitHeight : page === "emoji" ? emoji.implicitHeight : page === "wall" ? wall.implicitHeight : page === "launch" ? launch.implicitHeight : page === "shot" ? shot.implicitHeight : page === "convert" ? convertPage.implicitHeight : col.implicitHeight) + Theme.padPanel * 2
 
     // Keys for the wallpaper page are forwarded from the pill (see Island.qml).
     property alias wallView: wall
@@ -83,7 +83,7 @@ Item {
             // Set the town here, e.g. town: "Edinburgh" (empty = auto-detect by IP).
             WeatherChip {
                 id: weather
-                town: ""
+                onClicked: { cal.reset(); root.page = "cal" }
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
             }
@@ -166,6 +166,16 @@ Item {
         Behavior on x { NumberAnimation { duration: Theme.durNormal; easing.type: Easing.OutQuint } }
         Behavior on opacity { NumberAnimation { duration: Theme.durFast + 60 } }
         onBack: root.page = "menu"
+    }
+
+    // Weather under the calendar, moving with it.
+    WeatherCard {
+        id: weatherCard
+        x: cal.x; y: cal.y + cal.implicitHeight + 12
+        width: cal.width
+        opacity: cal.opacity
+        visible: cal.visible
+        enabled: cal.enabled
     }
 
     NotesView {
