@@ -15,6 +15,7 @@ Column {
     signal wallpaper()
     signal capture()
     signal launcher()
+    signal convert()
     spacing: 12
 
     readonly property var sliders: QuickItems.pinnedSliders
@@ -30,6 +31,8 @@ Column {
         else if (id === "emoji") root.emoji()
         else if (id === "wallpaper") root.wallpaper()
         else if (id === "launcher") root.launcher()
+        else if (id === "convert") root.convert()
+        else if (id === "theme") Quickshell.execDetached([Quickshell.env("HOME") + "/.config/scripts/setwall.sh", "--toggle-mode"])
         // Browser / files: island closes only if launched; otherwise, inline notice.
         else if (id === "browser" || id === "files") Launch.open(id)
         else { const c = QuickItems.custom(id); if (c) { QuickItems.run(c.cmd); root.done() } }
@@ -54,9 +57,9 @@ Column {
                 required property string modelData
                 readonly property var item: QuickItems.builtins.find(x => x.id === modelData) ?? QuickItems.custom(modelData)
                 readonly property bool rec: modelData === "record" && Recorder.recording
-                icon: rec ? "stop" : (item && item.icon ? item.icon : "")
+                icon: rec ? "stop" : modelData === "theme" ? (Theme.lum(Theme.cardSolid) > 0.5 ? "moon" : "sun") : (item && item.icon ? item.icon : "")
                 letter: item && !item.icon ? item.label.charAt(0).toUpperCase() : ""
-                label: rec ? I18n.tr("Stop") : modelData === "record" ? I18n.tr("Record") : (item ? item.label : "")
+                label: rec ? I18n.tr("Stop") : modelData === "record" ? I18n.tr("Record") : modelData === "theme" ? (Theme.lum(Theme.cardSolid) > 0.5 ? "Dark" : "Light") : (item ? item.label : "")
                 active: rec
                 onActivated: root.activate(b.modelData)
             }

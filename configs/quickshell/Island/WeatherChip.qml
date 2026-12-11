@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Io
 import "../Common"
 
@@ -9,6 +10,24 @@ Item {
 
     // Leave empty to auto-detect by IP, or set a town, e.g. "Edinburgh".
     property string town: ""
+    property bool editing: false
+    property bool pending: false
+    readonly property string townFile: Quickshell.env("HOME") + "/.config/island-shell/weather-town"
+
+    function save(name) {
+        editing = false
+        town = name.trim()
+        temp = ""; desc = ""
+        Quickshell.execDetached(["sh", "-c", 'mkdir -p "$(dirname "$1")" && printf %s "$2" > "$1"', "sh", townFile, town])
+        refetch()
+    }
+    function refetch() { if (fetcher.running) pending = true; else fetcher.running = true }
+
+    FileView {
+        path: root.townFile
+        printErrors: false
+        onLoaded: { root.town = text().trim(); root.refetch() }
+    }
 
     property string temp: ""
     property string desc: ""
@@ -16,9 +35,8 @@ Item {
     readonly property bool ready: temp !== ""
     readonly property string url: "https://wttr.in/" + encodeURIComponent(town) + "?format=j1"
 
-    implicitWidth: row.implicitWidth
+    implicitWidth: editing ? 160 : row.implicitWidth
     implicitHeight: row.implicitHeight
-    visible: ready
 
     // Map wttr.in weather codes to a Font Awesome glyph (Hack Nerd Font),
     // so the icon can be tinted with the matugen accent.
@@ -46,6 +64,7 @@ Item {
         id: fetcher
         command: ["curl", "-sf", "--max-time", "10", root.url]
         running: true
+        onExited: if (root.pending) { root.pending = false; fetcher.running = true }
         stdout: StdioCollector {
             onStreamFinished: root.parse(text)
         }
@@ -59,8 +78,32 @@ Item {
         onTriggered: if (!fetcher.running) fetcher.running = true
     }
 
+    // Click to type a town. Enter saves (empty = auto), Escape cancels.
+    MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: { root.editing = true; input.text = root.town; input.forceActiveFocus(); input.selectAll() }
+    }
+    Rectangle {
+        visible: root.editing
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        width: 160; height: 32; radius: 16
+        color: Theme.field
+        TextInput {
+            id: input
+            anchors.fill: parent
+            anchors.margins: 8
+            clip: true
+            color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fontCaption
+            onAccepted: root.save(text)
+            Keys.onEscapePressed: root.editing = false
+        }
+    }
+
     Row {
         id: row
+        visible: !root.editing
         spacing: Theme.space4
 
         Text {
@@ -81,7 +124,7 @@ Item {
                 font.weight: Font.Medium
             }
             Text {
-                text: root.desc
+                text: root.ready ? root.desc : "Click to set town"
                 width: Math.min(implicitWidth, 130)
                 elide: Text.ElideRight
                 color: Theme.textSecondary

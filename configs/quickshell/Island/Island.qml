@@ -239,7 +239,7 @@ PanelWindow {
         // Elastic: while dragging, pill stretches and shifts slightly with finger.
         readonly property real pull: hoverZone.pulling ? hoverZone.dragDy / (1 + hoverZone.dragDy / 70) : 0
         readonly property real rubber: hoverZone.dragging ? hoverZone.dragDx / (1 + Math.abs(hoverZone.dragDx) / 60) : 0
-        width: win.expanded ? Theme.expandedW
+        width: win.expanded ? menu.width
              : win.panel ? Theme.expandedW
              : Math.max(Theme.compactW, compact.implicitWidth + Theme.compactPadX * 2) + Math.abs(rubber) * 1.2
         height: win.expanded ? Math.min(menu.implicitHeight, Theme.maxExpandedH)
@@ -285,7 +285,8 @@ PanelWindow {
 
         IslandMenu {
             id: menu
-            width: Theme.expandedW
+            // The wallpaper page stretches the pill wide.
+            width: page === "wall" ? Math.min(860, win.width - 40) : Theme.expandedW
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
             open: win.expanded

@@ -19,8 +19,8 @@ import "../../Common"
 Item {
     id: root
     signal done()
-    readonly property int rows: 4            // visible rows of tiles; the grid scrolls for more
-    readonly property int cellH: 100
+    readonly property int rows: 6            // visible rows of tiles; the grid scrolls for more
+    readonly property int cellH: 50
     readonly property int minCellW: 88
     // Same hairline as the card border.
     readonly property color hairline: Qt.rgba(Theme.textPrimary.r, Theme.textPrimary.g, Theme.textPrimary.b, 0.20)
@@ -51,7 +51,7 @@ Item {
     }
     readonly property var current: root.results[root.selected]
     // Tiles per row, from the width the page was given.
-    readonly property int cols: Math.max(1, Math.floor(grid.width / root.minCellW))
+    readonly property int cols: 1
     onResultsChanged: if (selected >= results.length) selected = Math.max(0, results.length - 1)
 
     function reset() { pk.reset(); query = ""; selected = 0; showHidden = false; grid.positionViewAtBeginning() }
@@ -165,24 +165,18 @@ Item {
         // No visible scrollbar. Fixed height, so the pill does not jump while you type.
         Item {
             width: parent.width; height: root.rows * root.cellH
-            GridView {
+            // A stack of small pills; the accent pill glides to the selection.
+            ListView {
                 id: grid
                 anchors.fill: parent
                 clip: true
                 model: root.results
-                cellWidth: width / root.cols
-                cellHeight: root.cellH
                 boundsBehavior: Flickable.StopAtBounds
-
-                // Keep the keyboard selection in view.
-                Connections {
-                    target: root
-                    function onSelectedChanged() { grid.positionViewAtIndex(root.selected, GridView.Contain) }
-                    function onResultsChanged() {
-                        if (root.selected === 0) grid.positionViewAtBeginning()
-                        else grid.positionViewAtIndex(root.selected, GridView.Contain)
-                    }
-                }
+                currentIndex: root.selected
+                highlightFollowsCurrentItem: true
+                highlightMoveDuration: 220
+                highlightMoveVelocity: -1
+                highlight: Item { Rectangle { anchors.fill: parent; anchors.margins: 3; radius: height / 2; color: Theme.fill } }
 
                 delegate: Item {
                     id: cell
@@ -190,70 +184,34 @@ Item {
                     required property int index
                     readonly property bool sel: root.selected === cell.index
                     readonly property bool isPkg: cell.modelData.pkg !== undefined
-                    readonly property bool isHiddenApp: !cell.isPkg && Apps.isHidden(cell.modelData.e)
-                    width: grid.cellWidth; height: grid.cellHeight
+                    width: grid.width; height: root.cellH
+                    opacity: !cell.isPkg && Apps.isHidden(cell.modelData.e) ? 0.45 : 1
 
-                    Rectangle {
-                        id: tile
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        y: 8
-                        width: 60; height: 60; radius: 20
-                        color: cell.sel ? Theme.raised : Theme.field
-                        border.width: cell.sel ? 2 : 0
-                        border.color: Theme.fill
-                        opacity: cell.isHiddenApp ? 0.45 : 1
-                        // The selected tile lifts with a little overshoot, like the pill itself.
-                        scale: tileMouse.pressed ? 0.94 : (cell.sel ? 1.1 : 1)
-                        Behavior on scale { NumberAnimation { duration: Theme.durNormal; easing.type: Easing.OutBack; easing.overshoot: 1.4 } }
-                        Behavior on color { ColorAnimation { duration: Theme.durFast } }
-
-                        // Soft accent glow behind the selected tile.
-                        Rectangle {
-                            z: -1
-                            anchors.fill: parent; anchors.margins: -7
-                            radius: tile.radius + 7
-                            color: Qt.rgba(Theme.fill.r, Theme.fill.g, Theme.fill.b, 0.18)
-                            opacity: cell.sel ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: Theme.durFast } }
+                    Row {
+                        x: cell.sel ? 20 : 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 14
+                        Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 2 } }
+                        Item {
+                            width: 30; height: 30
+                            Image {
+                                anchors.fill: parent; sourceSize: Qt.size(60, 60); asynchronous: true
+                                source: cell.isPkg ? cell.modelData.pkg.icon : Apps.iconFor(cell.modelData.e)
+                            }
+                            Icon { visible: cell.isPkg && cell.modelData.pkg.icon === ""; anchors.centerIn: parent; name: "plus"; size: 20 }
                         }
-                        Image {
-                            visible: !cell.isPkg || cell.modelData.pkg.icon !== ""
-                            anchors.centerIn: parent
-                            width: 38; height: 38; sourceSize: Qt.size(76, 76)
-                            source: cell.isPkg ? cell.modelData.pkg.icon : Apps.iconFor(cell.modelData.e); smooth: true; asynchronous: true
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: cell.width - 90
+                            elide: Text.ElideRight; textFormat: Text.PlainText
+                            text: cell.isPkg ? cell.modelData.pkg.name + "  ·  install" : cell.modelData.e.name
+                            color: cell.sel ? Theme.onAccent : Theme.textPrimary
+                            font.family: Theme.font; font.pixelSize: Theme.fontLabel; font.weight: cell.sel ? Font.DemiBold : Font.Normal
                         }
-                        // Packages without an icon in the icon theme get a plus.
-                        Icon {
-                            visible: cell.isPkg && cell.modelData.pkg.icon === ""
-                            anchors.centerIn: parent; name: "plus"; size: 24; tone: "accent"
-                        }
-                        // Small corner badge for packages that are not installed yet.
-                        Rectangle {
-                            visible: cell.isPkg
-                            anchors.right: parent.right; anchors.top: parent.top
-                            anchors.rightMargin: -3; anchors.topMargin: -3
-                            width: 18; height: 18; radius: 9
-                            color: Theme.fill
-                            Icon { anchors.centerIn: parent; name: "plus"; size: 11; tone: "white" }
-                        }
-                    }
-                    Text {
-                        anchors.top: tile.bottom; anchors.topMargin: 10
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: parent.width - 8
-                        horizontalAlignment: Text.AlignHCenter
-                        elide: Text.ElideRight; textFormat: Text.PlainText
-                        text: cell.isPkg ? cell.modelData.pkg.name : cell.modelData.e.name
-                        color: cell.sel ? Theme.textPrimary : Theme.textSecondary
-                        opacity: cell.isHiddenApp ? 0.45 : 1
-                        Behavior on color { ColorAnimation { duration: Theme.durFast } }
-                        font.family: Theme.font; font.pixelSize: Theme.fontTiny; font.weight: cell.sel ? Font.DemiBold : Font.Normal
                     }
                     MouseArea {
-                        id: tileMouse
                         anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         acceptedButtons: Qt.LeftButton | Qt.RightButton
-                        // Real pointer movement only: scrolling under a still pointer must not steal the selection.
                         onPositionChanged: root.selected = cell.index
                         onClicked: m => {
                             if (m.button === Qt.RightButton) { if (!cell.isPkg) root.toggleHide(cell.modelData.e) }

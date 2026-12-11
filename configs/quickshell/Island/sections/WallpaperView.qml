@@ -151,108 +151,66 @@ Item {
             }
         }
 
-        // Big preview (16:9 up to maxPreviewH so the footer never clips inside maxExpandedH).
-        Item {
-            width: parent.width; height: Math.min(Math.round(width * 9 / 16), root.maxPreviewH)
-            RoundImage {
-                anchors.fill: parent
-                radius: 16
-                source: root.selected ? "file://" + root.selected.path : ""
-                sourceSize: Qt.size(1280, 720)
-            }
-            // Hairline edge over the image.
-            Rectangle {
-                anchors.fill: parent; radius: 16
-                color: "transparent"; border.width: 1; border.color: root.hairline
-            }
-            Text {
-                visible: root.selected === null
-                anchors.centerIn: parent
-                text: root.all.length === 0 ? "No wallpapers in ~/Pictures/Wallpapers" : "No matches"
-                color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.fontLabel
-            }
-            Chip {
-                visible: root.selected !== null
-                x: 12; y: parent.height - height - 12
-                width: Math.min(label.implicitWidth + 22, parent.width - countChip.width - 30)
-                Text {
-                    id: label
-                    anchors.centerIn: parent
-                    width: parent.width - 16
-                    horizontalAlignment: Text.AlignHCenter
-                    elide: Text.ElideMiddle
-                    text: root.selected ? (root.selected.name + (root.selected.path === root.current ? "  ·  current" : "")) : ""
-                    color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fontCaption
-                }
-            }
-            Chip {
-                id: countChip
-                visible: root.selected !== null
-                x: parent.width - width - 12; y: parent.height - height - 12
-                width: count.implicitWidth + 22
-                Text {
-                    id: count
-                    anchors.centerIn: parent
-                    text: (strip.currentIndex + 1) + " / " + root.shown.length
-                    color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fontCaption
-                    font.features: { "tnum": 1 }
-                }
-            }
-        }
-
-        // Coverflow strip (softer tilt than before).
+        // Slices: the selected wallpaper opens wide, the rest stay as thin strips.
         ListView {
             id: strip
-            width: parent.width; height: root.thumbH + 24
+            readonly property int bigW: Math.round(width * 0.62)
+            width: parent.width; height: Math.min(280, root.maxPreviewH)
             orientation: ListView.Horizontal
             model: root.shown
-            spacing: 12
+            spacing: 6
             clip: true
             interactive: false
-            boundsBehavior: Flickable.StopAtBounds
             highlightRangeMode: ListView.StrictlyEnforceRange
-            preferredHighlightBegin: width / 2 - root.thumbW / 2
-            preferredHighlightEnd: width / 2 + root.thumbW / 2
-            highlightMoveDuration: Theme.durNormal
+            preferredHighlightBegin: (width - bigW) / 2
+            preferredHighlightEnd: (width + bigW) / 2
+            highlightMoveDuration: 380
             cacheBuffer: 600
 
             delegate: Item {
                 id: d
                 required property var modelData
                 required property int index
-                // Distance to the centre of the strip, in item slots (0 = selected).
-                readonly property real dist: (x + width / 2 - (strip.contentX + strip.width / 2)) / (width + strip.spacing)
-                width: root.thumbW; height: strip.height
-                z: 10 - Math.min(Math.abs(dist), 9)
-                opacity: 1 - Math.min(Math.abs(dist), 3) * 0.18
-                scale: 1 - Math.min(Math.abs(dist), 2) * 0.09
-                transform: Rotation {
-                    origin.x: d.width / 2; origin.y: d.height / 2
-                    axis { x: 0; y: 1; z: 0 }
-                    angle: Math.max(-28, Math.min(28, -d.dist * 14))
-                }
+                readonly property bool sel: ListView.isCurrentItem
+                width: sel ? strip.bigW : 44; height: strip.height
+                Behavior on width { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
 
                 RoundImage {
-                    anchors.centerIn: parent
-                    width: root.thumbW; height: root.thumbH
-                    radius: 12
+                    anchors.fill: parent
+                    radius: d.sel ? 22 : 16
                     source: "file://" + d.modelData.path
-                    sourceSize: Qt.size(264, 160)
-                }
-                // Selection ring in the accent colour.
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: root.thumbW + 6; height: root.thumbH + 6; radius: 15
-                    color: "transparent"; border.width: 2; border.color: Theme.fill
-                    opacity: d.index === strip.currentIndex ? 1 : 0
+                    sourceSize: Qt.size(1040, 560)
+                    opacity: d.sel || hover.containsMouse ? 1 : 0.55
                     Behavior on opacity { NumberAnimation { duration: Theme.durFast } }
                 }
+                Chip {
+                    visible: d.sel
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom; anchors.bottomMargin: 10
+                    width: Math.min(name.implicitWidth + 22, parent.width - 20)
+                    Text {
+                        id: name
+                        anchors.centerIn: parent
+                        width: parent.width - 16
+                        horizontalAlignment: Text.AlignHCenter
+                        elide: Text.ElideMiddle
+                        text: d.modelData.name + (d.modelData.path === root.current ? "  ·  current" : "")
+                        color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fontCaption
+                    }
+                }
                 MouseArea {
-                    anchors.fill: parent
+                    id: hover
+                    anchors.fill: parent; hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: { if (d.index === strip.currentIndex) root.apply(); else strip.currentIndex = d.index }
+                    onClicked: { if (d.sel) root.apply(); else strip.currentIndex = d.index }
                 }
             }
+        }
+        Text {
+            visible: root.selected === null
+            width: parent.width; horizontalAlignment: Text.AlignHCenter
+            text: root.all.length === 0 ? "No wallpapers in ~/Pictures/Wallpapers" : "No matches"
+            color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.fontLabel
         }
 
         Text {

@@ -10,7 +10,7 @@ Item {
     property bool open: false
     readonly property bool searchFocused: search.hasFocus
     property string page: "menu"   // "menu" | "power" | "clip" | "cal" | "notes" | "emoji" | "wall" | "launch" | "shot"
-    implicitHeight: (page === "power" ? power.implicitHeight : page === "clip" ? clip.implicitHeight : page === "cal" ? cal.implicitHeight : page === "notes" ? notes.implicitHeight : page === "emoji" ? emoji.implicitHeight : page === "wall" ? wall.implicitHeight : page === "launch" ? launch.implicitHeight : page === "shot" ? shot.implicitHeight : col.implicitHeight) + Theme.padPanel * 2
+    implicitHeight: (page === "power" ? power.implicitHeight : page === "clip" ? clip.implicitHeight : page === "cal" ? cal.implicitHeight : page === "notes" ? notes.implicitHeight : page === "emoji" ? emoji.implicitHeight : page === "wall" ? wall.implicitHeight : page === "launch" ? launch.implicitHeight : page === "shot" ? shot.implicitHeight : page === "convert" ? convertPage.implicitHeight : col.implicitHeight) + Theme.padPanel * 2
 
     // Keys for the wallpaper page are forwarded from the pill (see Island.qml).
     property alias wallView: wall
@@ -117,6 +117,7 @@ Item {
                 onEmoji: { emoji.reset(); root.page = "emoji" }
                 onWallpaper: root.showWallpaper()
                 onLauncher: root.showLauncher()
+                onConvert: root.page = "convert"
                 onCapture: root.page = "shot" } }
         // System updates (hidden when everything is up to date).
         Reveal { step: 4; width: parent.width; height: updates.implicitHeight
@@ -233,5 +234,24 @@ Item {
         Behavior on opacity { NumberAnimation { duration: Theme.durFast + 60 } }
         onBack: root.page = "menu"
         onDone: root.done()
+    }
+
+    // Converter as its own page, like Screenshot.
+    Column {
+        id: convertPage
+        x: root.page === "convert" ? 20 : root.width * 0.3
+        y: Theme.padPanel
+        width: root.width - 40
+        spacing: 8
+        opacity: root.page === "convert" ? 1 : 0
+        visible: opacity > 0
+        enabled: root.page === "convert"
+        Behavior on x { NumberAnimation { duration: Theme.durNormal; easing.type: Easing.OutQuint } }
+        Behavior on opacity { NumberAnimation { duration: Theme.durFast + 60 } }
+        Icon {
+            name: "back"; size: 18
+            MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: root.page = "menu" }
+        }
+        ConvertCard { width: parent.width; shown: root.page === "convert" }
     }
 }
