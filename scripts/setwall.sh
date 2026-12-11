@@ -22,7 +22,16 @@ random_wall() {
     find "$WALL_DIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) | shuf -n 1
 }
 
+# Light or dark, remembered between runs
+MODE_FILE="$HOME/.config/island-shell/mode"
+mkdir -p "$(dirname "$MODE_FILE")"
+mode=$(cat "$MODE_FILE" 2>/dev/null || echo dark)
+
 case "${1:-}" in
+    --toggle-mode)
+        [[ "$mode" == dark ]] && mode=light || mode=dark
+        echo "$mode" > "$MODE_FILE"
+        wall=$(cat "$STATE" 2>/dev/null || true); [[ -n "$wall" ]] || wall=$(random_wall) ;;
     --restore)
         # wait (up to 10 s) for hyprpaper to be running instead of a fixed sleep
         for _ in $(seq 20); do pgrep -x hyprpaper >/dev/null && break; sleep 0.5; done
@@ -52,7 +61,10 @@ else
 fi
 echo "saturation=$sat scheme=$scheme"
 
-matugen image "$wall" -m dark -t "$scheme" --prefer saturation \
+gsettings set org.gnome.desktop.interface color-scheme "prefer-$mode" 2>/dev/null || true
+[[ "$mode" == dark ]] && gtk=Adwaita-dark || gtk=Adwaita
+gsettings set org.gnome.desktop.interface gtk-theme "$gtk" 2>/dev/null || true
+matugen image "$wall" -m "$mode" -t "$scheme" --prefer saturation \
     || echo "warning: matugen exited with an error (see above), continuing" >&2
 # 3. Recolour the folder icons to match
 "$HOME/.config/scripts/recolor-icons.sh" "$(cat "$HOME/.cache/accent_color")" \
@@ -65,7 +77,7 @@ if [ -f "$HOME/.cache/wal/colors.json" ]; then
 fi
 
 # Thunar only reads its CSS at launch, so drop the daemon and let it restart with the new colours
-pkill -x thunar 2>/dev/null || true
+pkill -xi thunar 2>/dev/null || true
 
 # File dialogs (Zed, Firefox, uploads) are drawn by this portal, which also only reads its CSS at launch
 systemctl --user restart xdg-desktop-portal-gtk 2>/dev/null || true
