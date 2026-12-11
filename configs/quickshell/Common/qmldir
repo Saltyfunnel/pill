@@ -17,4 +17,7 @@ singleton Notes 1.0 Notes.qml
 singleton Launch 1.0 Launch.qml
 singleton I18n 1.0 I18n.qml
 singleton Laptop 1.0 Laptop.qml
-
+singleton Config 1.0 Config.qml
+singleton Weather 1.0 Weather.qml
+singleton Connectivity 1.0 Connectivity.qml
+Toggle 1.0 Toggle.qml
