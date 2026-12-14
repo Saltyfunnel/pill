@@ -75,11 +75,26 @@ Item {
     }
     Process {
         id: lister
-        command: ["find", root.dir, "-type", "f", "(", "-iname", "*.jpg", "-o", "-iname", "*.jpeg", "-o", "-iname", "*.png", "-o", "-iname", "*.webp", ")"]
+        // Prints "path<TAB>still", making a thumbnail frame for videos and GIFs.
+        command: ["bash", "-c", `
+            mkdir -p "$HOME/.cache/wallframes"
+            find "$1" -type f | while IFS= read -r f; do
+                case "\${f,,}" in
+                    *.jpg|*.jpeg|*.png|*.webp) t="$f" ;;
+                    *.mp4|*.webm|*.mkv|*.mov|*.gif)
+                        t="$HOME/.cache/wallframes/\${f##*/}.jpg"
+                        [ -s "$t" ] || ffmpeg -nostdin -loglevel error -y -i "$f" -frames:v 1 -vf scale=960:-2 "$t" ;;
+                    *) continue ;;
+                esac
+                printf '%s\\t%s\\n' "$f" "$t"
+            done`, "bash", root.dir]
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = text.split("\n").filter(l => l !== "").sort()
-                root.all = lines.map(p => ({ path: p, name: p.substring(p.lastIndexOf("/") + 1) }))
+                root.all = lines.map(l => {
+                    const [p, still] = l.split("\t")
+                    return { path: p, still: still, name: p.substring(p.lastIndexOf("/") + 1) }
+                })
                 root.syncCurrent()
             }
         }
@@ -178,7 +193,7 @@ Item {
                 RoundImage {
                     anchors.fill: parent
                     radius: d.sel ? 22 : 16
-                    source: "file://" + d.modelData.path
+                    source: "file://" + d.modelData.still
                     sourceSize: Qt.size(1040, 560)
                     opacity: d.sel || hover.containsMouse ? 1 : 0.55
                     Behavior on opacity { NumberAnimation { duration: Theme.durFast } }
@@ -194,7 +209,7 @@ Item {
                         width: parent.width - 16
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideMiddle
-                        text: d.modelData.name + (d.modelData.path === root.current ? "  ·  current" : "")
+                        text: (d.modelData.still !== d.modelData.path ? "▶ " : "") + d.modelData.name + (d.modelData.path === root.current ? "  ·  current" : "")
                         color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fontCaption
                     }
                 }
