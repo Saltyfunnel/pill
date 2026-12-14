@@ -19,8 +19,7 @@ STATE="$HOME/.cache/current_wallpaper"
 mkdir -p "$(dirname "$STATE")"
 
 random_wall() {
-    find "$WALL_DIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \
-        -o -iname '*.gif' -o -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mkv' -o -iname '*.mov' \) | shuf -n 1
+    find "$WALL_DIR" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) | shuf -n 1
 }
 
 # Light or dark, remembered between runs
@@ -40,28 +39,23 @@ case "${1:-}" in
     *) wall="$1" ;;
 esac
 
+# Only still images are supported; replace anything else (e.g. a remembered video)
+case "${wall,,}" in
+    *.jpg|*.jpeg|*.png|*.webp) ;;
+    *) wall=$(random_wall) ;;
+esac
+
 [[ -f "$wall" ]] || { echo "No wallpaper found: '$wall'" >&2; exit 1; }
 echo "$wall" > "$STATE"
 
-# 1. Show the wallpaper. mpvpaper plays videos, GIFs and stills alike.
-if command -v mpvpaper >/dev/null; then
-    pkill -x hyprpaper || true
-    pkill -x mpvpaper || true
-    mpvpaper -f -o "no-audio loop image-display-duration=inf hwdec=auto panscan=1.0" '*' "$wall" \
-        || echo "warning: mpvpaper failed" >&2
-else
-    hyprctl hyprpaper wallpaper ",$wall" >/dev/null 2>&1 \
-        || echo "warning: mpvpaper not installed and hyprpaper call failed" >&2
-fi
-
-# Colours come from a still, so grab one frame from videos and GIFs
-case "${wall,,}" in
-    *.mp4|*.webm|*.mkv|*.mov|*.gif)
-        frame="$HOME/.cache/wallframes/$(basename "$wall").jpg"
-        mkdir -p "$(dirname "$frame")"
-        [[ -s "$frame" ]] || ffmpeg -loglevel error -y -i "$wall" -frames:v 1 -vf scale=960:-2 "$frame"
-        wall="$frame" ;;
-esac
+# 1. Show the wallpaper with hyprpaper, starting it first if it isn't running
+pgrep -x hyprpaper >/dev/null || setsid -f hyprpaper >/dev/null 2>&1
+shown=0
+for _ in {1..20}; do
+    if hyprctl hyprpaper wallpaper ",$wall" >/dev/null 2>&1; then shown=1; break; fi
+    sleep 0.2   # hyprpaper needs a moment after starting
+done
+[[ $shown == 1 ]] || echo "warning: hyprpaper call failed" >&2
 
 # 2. Recolour everything from it
 #    Grey wallpapers get a monochrome scheme (matugen would otherwise fall back to its default blue seed).
