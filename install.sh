@@ -179,16 +179,6 @@ EOF
     chown -R "$USER_NAME:$USER_NAME" "$USER_HOME/.local"
 }
 
-# Build mpvpaper (live wallpapers) from the AUR. makepkg refuses to run as root,
-# so it builds as your user and root installs the finished package.
-install_mpvpaper() {
-    local tmp; tmp=$(as_user mktemp -d)
-    as_user git clone --depth 1 https://aur.archlinux.org/mpvpaper.git "$tmp/mpvpaper" || return 1
-    ( cd "$tmp/mpvpaper" && as_user makepkg -f --noconfirm ) || return 1
-    pacman -U --noconfirm "$tmp"/mpvpaper/mpvpaper-[0-9]*.pkg.tar.* || return 1
-    rm -rf "$tmp"
-}
-
 cleanup() { printf '\e[?25h' 2>/dev/null || true; echo ""; }
 trap cleanup EXIT
 trap '(( IN_RUN )) || echo -e "\n    ${BRED}${G_ERR}  Error on line $LINENO${RST}" >&2' ERR
@@ -333,12 +323,6 @@ if pacman -Si matugen >/dev/null 2>&1; then
 else
     print_info "matugen not in the repos, building with cargo (takes a few minutes)"
     run_command "as_user env PATH='$CARGO_PATH' cargo install matugen --locked" "Building matugen"
-fi
-
-# mpvpaper plays the live wallpapers (setwall.sh falls back to hyprpaper without it).
-if ! ( run_command "install_mpvpaper" "Building mpvpaper (live wallpapers)" ) 2>/dev/null; then
-    IN_RUN=0
-    print_warn "mpvpaper failed to build, still wallpapers will use hyprpaper. See $LOG_DIR/Building_mpvpaper__live_wallpapers_.log"
 fi
 
 # LocalSend from the GitHub release tarball. run_command exits on failure, so it
