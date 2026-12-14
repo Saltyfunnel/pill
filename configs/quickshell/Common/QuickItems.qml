@@ -34,7 +34,14 @@ Singleton {
     // Existing pinned items (ignores deleted custom shortcuts).
     // Order of all elements (catalog + custom); defines the order in the island.
     readonly property var allIds: builtins.map(b => b.id).concat(DisplayState.customItems.map(c => c.id))
-    readonly property var order: PinOrder.full(DisplayState.pinOrder, DisplayState.pins, allIds)
+    // Button order, most used first (4 per row). Edit this line to rearrange.
+    readonly property var priority: ["terminal", "browser", "files", "launcher",
+                                     "wallpaper", "capture", "record", "theme",
+                                     "clipboard", "notes", "emoji", "convert"]
+    readonly property var savedOrder: PinOrder.full(DisplayState.pinOrder, DisplayState.pins, allIds)
+    // Anything not listed above (volume, custom shortcuts) follows in its saved order.
+    readonly property var order: priority.filter(id => savedOrder.indexOf(id) >= 0)
+                                         .concat(savedOrder.filter(id => priority.indexOf(id) < 0))
     // Pins of items that no longer exist (deleted custom shortcuts, removed built-ins) are ignored.
     readonly property var orderedPins: PinOrder.sortPins(DisplayState.pins, order).filter(p => exists(p))
     readonly property var pinnedSliders: orderedPins.filter(p => isSlider(p))
