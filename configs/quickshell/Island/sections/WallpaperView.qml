@@ -8,6 +8,7 @@ import "../../Common"
 // Wallpaper picker page: a big preview of the selected wallpaper and a coverflow
 // strip of thumbnails underneath.
 //   Left / Right or mouse wheel  move along the strip
+//   Up / Down or click a tab  switch between All, Images and Live
 //   Enter or click on the selected one  apply it (setwall.sh: wallpaper + matugen colours)
 //   Type  filter by file name (Backspace edits, Esc clears, then goes back)
 //   Tab  jump to a random wallpaper
@@ -27,16 +28,19 @@ Item {
     readonly property int thumbH: 80
     // Same hairline as the search bar and the card border.
     readonly property color hairline: Qt.rgba(Theme.textPrimary.r, Theme.textPrimary.g, Theme.textPrimary.b, 0.20)
-    // Reserve space for header (34), strip (thumbH + 24), hint (~20), and Column spacing + outer island padding (108).
-    readonly property int reservedH: 34 + (root.thumbH + 24) + 20 + 108
+    // Reserve space for header (34), tabs (28 + 12), strip (thumbH + 24), hint (~20), and Column spacing + outer island padding (108).
+    readonly property int reservedH: 34 + 40 + (root.thumbH + 24) + 20 + 108
     readonly property int maxPreviewH: Math.max(120, Theme.maxExpandedH - root.reservedH)
 
-    property var all: []                 // [{ path, name }]
+    property var all: []                 // [{ path, still, name, live }]
     property string query: ""
     property string current: ""          // wallpaper currently applied
+    readonly property var kinds: ["All", "Images", "Live"]
+    property int kind: 0                 // index into kinds
     readonly property var shown: {
         const q = query.toLowerCase()
-        return q === "" ? all : all.filter(w => w.name.toLowerCase().indexOf(q) >= 0)
+        const k = kind
+        return all.filter(w => (k === 0 || w.live === (k === 2)) && w.name.toLowerCase().indexOf(q) >= 0)
     }
     readonly property var selected: strip.currentIndex >= 0 && strip.currentIndex < shown.length ? shown[strip.currentIndex] : null
 
@@ -56,6 +60,9 @@ Item {
         if (shown.length === 0) return
         strip.currentIndex = Math.max(0, Math.min(shown.length - 1, strip.currentIndex + d))
     }
+    function cycleKind(d) {
+        kind = (kind + d + kinds.length) % kinds.length
+    }
     function random() {
         if (shown.length > 1) strip.currentIndex = Math.floor(Math.random() * shown.length)
     }
@@ -66,6 +73,7 @@ Item {
         applied()
     }
     onQueryChanged: Qt.callLater(() => { strip.currentIndex = 0; strip.positionViewAtIndex(0, ListView.Center) })
+    onKindChanged: Qt.callLater(root.syncCurrent)
 
     FileView {
         id: cur
@@ -93,7 +101,8 @@ Item {
                 const lines = text.split("\n").filter(l => l !== "").sort()
                 root.all = lines.map(l => {
                     const [p, still] = l.split("\t")
-                    return { path: p, still: still, name: p.substring(p.lastIndexOf("/") + 1) }
+                    // Videos and GIFs get a separate still frame, so they count as live.
+                    return { path: p, still: still, name: p.substring(p.lastIndexOf("/") + 1), live: still !== p }
                 })
                 root.syncCurrent()
             }
@@ -104,6 +113,8 @@ Item {
         if (e.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) return
         if (e.key === Qt.Key_Left) { root.step(-1); e.accepted = true }
         else if (e.key === Qt.Key_Right) { root.step(1); e.accepted = true }
+        else if (e.key === Qt.Key_Up) { root.cycleKind(-1); e.accepted = true }
+        else if (e.key === Qt.Key_Down) { root.cycleKind(1); e.accepted = true }
         else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { root.apply(); e.accepted = true }
         else if (e.key === Qt.Key_Tab) { root.random(); e.accepted = true }
         else if (e.key === Qt.Key_Backspace) { if (root.query.length > 0) root.query = root.query.slice(0, -1); e.accepted = true }
@@ -166,6 +177,37 @@ Item {
             }
         }
 
+        // All / Images / Live switch.
+        Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: 6
+            Repeater {
+                model: root.kinds
+                delegate: Rectangle {
+                    id: tab
+                    required property string modelData
+                    required property int index
+                    readonly property bool on: root.kind === index
+                    width: 76; height: 28; radius: 14
+                    color: on ? Theme.field : tabMouse.containsMouse ? Theme.hover : "transparent"
+                    border.width: 1; border.color: on ? root.hairline : "transparent"
+                    Behavior on color { ColorAnimation { duration: Theme.durMicro } }
+                    Text {
+                        anchors.centerIn: parent
+                        text: I18n.tr(tab.modelData)
+                        color: tab.on ? Theme.textPrimary : Theme.textSecondary
+                        font.family: Theme.font; font.pixelSize: Theme.fontCaption
+                    }
+                    MouseArea {
+                        id: tabMouse
+                        anchors.fill: parent; hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.kind = tab.index
+                    }
+                }
+            }
+        }
+
         // Slices: the selected wallpaper opens wide, the rest stay as thin strips.
         ListView {
             id: strip
@@ -209,7 +251,7 @@ Item {
                         width: parent.width - 16
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideMiddle
-                        text: (d.modelData.still !== d.modelData.path ? "▶ " : "") + d.modelData.name + (d.modelData.path === root.current ? "  ·  current" : "")
+                        text: (d.modelData.live ? "▶ " : "") + d.modelData.name + (d.modelData.path === root.current ? "  ·  current" : "")
                         color: Theme.textPrimary; font.family: Theme.font; font.pixelSize: Theme.fontCaption
                     }
                 }
@@ -224,7 +266,10 @@ Item {
         Text {
             visible: root.selected === null
             width: parent.width; horizontalAlignment: Text.AlignHCenter
-            text: root.all.length === 0 ? "No wallpapers in ~/Pictures/Wallpapers" : "No matches"
+            text: root.all.length === 0 ? "No wallpapers in ~/Pictures/Wallpapers"
+                : root.query !== "" ? "No matches"
+                : root.kind === 2 ? "No live wallpapers yet (add a video or GIF)"
+                : "No image wallpapers yet"
             color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.fontLabel
         }
 
@@ -234,7 +279,7 @@ Item {
             rightPadding: 8
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
-            text: "← → browse · Enter apply · Tab random"
+            text: "← → browse · ↑ ↓ type · Enter apply · Tab random"
             color: Theme.textSecondary; font.family: Theme.font; font.pixelSize: Theme.fontTiny
         }
     }
