@@ -24,6 +24,9 @@ Item {
     readonly property int minCellW: 88
     // Same hairline as the card border.
     readonly property color hairline: Qt.rgba(Theme.textPrimary.r, Theme.textPrimary.g, Theme.textPrimary.b, 0.20)
+    // Text colour for anything drawn on the accent fill. Picked from the fill's own brightness,
+    // so it stays readable in light and dark mode (Theme.onAccent can end up with the same tone as the fill).
+    readonly property color onFill: (0.299 * Theme.fill.r + 0.587 * Theme.fill.g + 0.114 * Theme.fill.b) > 0.5 ? "#111111" : "#ffffff"
     implicitHeight: col.implicitHeight
 
     property string query: ""
@@ -125,7 +128,7 @@ Item {
                     x: 50; width: parent.width - 50 - 68; anchors.verticalCenter: parent.verticalCenter
                     clip: true
                     color: Theme.textPrimary
-                    selectionColor: Theme.fill; selectedTextColor: Theme.onAccent
+                    selectionColor: Theme.fill; selectedTextColor: root.onFill
                     font.family: Theme.font; font.pixelSize: Theme.fontBody
                     onTextEdited: root.query = text
                     Keys.onPressed: e => root.handleKey(e, true)
@@ -205,7 +208,7 @@ Item {
                             width: cell.width - 90
                             elide: Text.ElideRight; textFormat: Text.PlainText
                             text: cell.isPkg ? cell.modelData.pkg.name + "  ·  install" : cell.modelData.e.name
-                            color: cell.sel ? Theme.onAccent : Theme.textPrimary
+                            color: cell.sel ? root.onFill : Theme.textPrimary
                             font.family: Theme.font; font.pixelSize: Theme.fontLabel; font.weight: cell.sel ? Font.DemiBold : Font.Normal
                         }
                     }
@@ -250,7 +253,7 @@ Item {
                         id: enterText
                         anchors.centerIn: parent
                         text: root.current?.pkg ? "↵ install" : "↵ open"
-                        color: Theme.onAccent
+                        color: root.onFill
                         font.family: Theme.font; font.pixelSize: Theme.fontTiny; font.weight: Font.DemiBold
                     }
                 }
