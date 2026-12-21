@@ -1,0 +1,12 @@
+hl.on("hyprland.start", function()
+    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
+    hl.exec_cmd("/usr/lib/polkit-kde-authentication-agent-1")
+    hl.exec_cmd("hyprpaper")
+    hl.exec_cmd("quickshell")    -- the island also acts as the notification daemon (no mako needed)
+    hl.exec_cmd("udiskie")
+    hl.exec_cmd("hypridle")                                    -- auto-lock, screen off (see hypridle.conf)
+    hl.exec_cmd("wl-paste --type text --watch cliphist store") -- clipboard history feed (text)
+    hl.exec_cmd("wl-paste --type image --watch cliphist store") -- clipboard history feed (images)
+    hl.exec_cmd("gsettings set org.gnome.desktop.interface icon-theme 'Colloid-Dynamic-Dark'")
+    hl.exec_cmd("~/.config/scripts/setwall.sh --restore")       -- re-apply last wallpaper + colours
+end)
