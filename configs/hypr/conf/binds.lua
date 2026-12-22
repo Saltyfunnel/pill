@@ -1,7 +1,7 @@
 local mod  = "SUPER"
 local term = "kitty"
 local ed   = "zeditor"
-local br   = "firefox"
+local br   = "zen"
 local fm   = "thunar"
 
 -- core
