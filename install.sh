@@ -179,6 +179,45 @@ EOF
     chown -R "$USER_NAME:$USER_NAME" "$USER_HOME/.local"
 }
 
+# Install Zen Browser from the official GitHub release tarball (no AUR, no Flatpak).
+# It lives in your home directory so Zen's built-in updater can write to it.
+# Explicit "|| return 1" because set -e is off inside the if-subshell that calls this.
+install_zen() {
+    local dir="$USER_HOME/.local/share/zen" tmp
+    local url="https://github.com/zen-browser/desktop/releases/latest/download/zen.linux-x86_64.tar.xz"
+
+    # Keep an existing install on re-runs, Zen updates itself
+    if [[ ! -x "$dir/zen" ]]; then
+        tmp=$(mktemp -d) || return 1
+        curl -fsSL "$url" -o "$tmp/zen.tar.xz" || return 1
+        tar -xJf "$tmp/zen.tar.xz" -C "$tmp" || return 1
+        [[ -x "$tmp/zen/zen" ]] || { echo "zen binary not found after extracting"; return 1; }
+        rm -rf "$dir"
+        mkdir -p "$(dirname "$dir")" || return 1
+        mv "$tmp/zen" "$dir" || return 1
+        rm -rf "$tmp"
+    fi
+
+    # "zen" command for keybinds and scripts
+    ln -sf "$dir/zen" /usr/local/bin/zen || return 1
+
+    mkdir -p "$USER_HOME/.local/share/applications" || return 1
+    cat > "$USER_HOME/.local/share/applications/zen.desktop" << EOF
+[Desktop Entry]
+Name=Zen Browser
+Comment=Browse the web
+Exec="$dir/zen" %u
+Icon=$dir/browser/chrome/icons/default/default128.png
+Terminal=false
+Type=Application
+StartupWMClass=zen
+Categories=Network;WebBrowser;
+MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+EOF
+
+    chown -R "$USER_NAME:$USER_NAME" "$USER_HOME/.local"
+}
+
 cleanup() { printf '\e[?25h' 2>/dev/null || true; echo ""; }
 trap cleanup EXIT
 trap '(( IN_RUN )) || echo -e "\n    ${BRED}${G_ERR}  Error on line $LINENO${RST}" >&2' ERR
@@ -288,11 +327,11 @@ AUDIO=(pipewire pipewire-pulse pipewire-alsa wireplumber playerctl pavucontrol)
 TERMINAL=(kitty fish starship fastfetch btop)
 UTILITY=(grim slurp wl-clipboard cliphist brightnessctl pacman-contrib wf-recorder upower libnotify
          bluez bluez-utils blueman networkmanager udisks2 udiskie gvfs xdg-utils
-         gtk3 libayatana-appindicator)
+         gtk3 libayatana-appindicator nss libxt)
 FILES=(thunar exo thunar-volman thunar-archive-plugin tumbler ffmpegthumbnailer file-roller trash-cli)
 MEDIA=(mpv imv imagemagick ffmpeg yt-dlp cava)
 SETTINGS=(dconf gsettings-desktop-schemas)
-APPS=(firefox spotify-launcher qbittorrent gnome-disk-utility zed switcheroo)
+APPS=(spotify-launcher qbittorrent gnome-disk-utility zed switcheroo)
 GAMING=(steam gamemode lib32-gamemode mangohud lib32-mangohud)
 DEV=(git base-devel curl wget nano jq rust meson ninja wayland-protocols)
 FONTS=(ttf-hack-nerd noto-fonts noto-fonts-emoji)
@@ -307,10 +346,10 @@ run_command "pacman -S --noconfirm --needed ${ALL_PACKAGES[*]}" \
 run_command "fc-cache -f" "Refreshing font cache"
 
 ################################################################################
-# 4. QUICKSHELL, MATUGEN & LOCALSEND
+# 4. QUICKSHELL, MATUGEN, LOCALSEND & ZEN
 ################################################################################
 
-print_phase "Quickshell, matugen & LocalSend"
+print_phase "Quickshell, matugen, LocalSend & Zen"
 
 if pacman -Si quickshell >/dev/null 2>&1; then
     run_command "pacman -S --noconfirm --needed quickshell" "Installing Quickshell"
@@ -330,6 +369,16 @@ fi
 if ! ( run_command "install_localsend" "Installing LocalSend" ) 2>/dev/null; then
     IN_RUN=0
     print_warn "LocalSend install failed, see $LOG_DIR/Installing_LocalSend.log"
+fi
+
+# Zen Browser, same pattern: a failure only warns
+if ( run_command "install_zen" "Installing Zen Browser" ) 2>/dev/null; then
+    for mime in x-scheme-handler/http x-scheme-handler/https text/html application/xhtml+xml; do
+        as_user xdg-mime default zen.desktop "$mime" || print_warn "Could not set Zen as default for $mime"
+    done
+else
+    IN_RUN=0
+    print_warn "Zen install failed, see $LOG_DIR/Installing_Zen_Browser.log"
 fi
 
 ################################################################################
